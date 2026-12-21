@@ -14,6 +14,7 @@ Fitur utama yang diimplementasikan:
 - **Keamanan:** Enkripsi TLS (port 8883), autentikasi akun terpisah dengan *Access Control List* (ACL), serta proteksi *Anti-Replay* berbasis *sequence number* (`seq`).
 
 ## Struktur Repositori
+## Struktur Repositori
 ```text
 ├── analysis/        # Skrip Python eksperimen E1/E2 & grafik hasil (.png)
 ├── broker-config/   # Dokumentasi konfigurasi & ACL EMQX Cloud (tanpa kredensial)
@@ -23,3 +24,4 @@ Fitur utama yang diimplementasikan:
 ├── security-logs/   # Bukti pengujian TLS (Wireshark), ACL, dan Anti-Replay
 ├── AI_USAGE.md      # Catatan penggunaan AI selama pengerjaan proyek
 └── README.md
+```
