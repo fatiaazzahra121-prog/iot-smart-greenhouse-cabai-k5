@@ -17,3 +17,9 @@ Selama pengerjaan proyek ini, kami menggunakan bantuan AI generatif (**Gemini**)
 - Perakitan rangkaian simulasi di **Wokwi**, *deployment* **Node-RED**, serta pengujian fungsional *end-to-end* (sensor, pompa, LWT, *failsafe*, dan *Store-and-Forward*).
 - Eksekusi langsung seluruh pengujian keamanan, *packet capture* TLS port 8883 menggunakan **Wireshark**, serta simulasi gangguan jaringan menggunakan **Clumsy** untuk Eksperimen E2.
 - Pemeriksaan ulang seluruh kode agar tidak ada kredensial/password yang ikut terunggah ke repositori publik, serta analisis hasil eksperimen untuk laporan.
+
+## 3. Ringkasan Log Penggunaan AI
+| Tanggal           | Alat      | Keperluan                                                                                                         | Berkas Terdampak                              |
+| :---              | :---      | :---                                                                                                              | :---                                          |
+| 15–19 Des 2026    | Gemini    | Penyusunan kerangka firmware ESP32 (TLS, Store-and-Forward, JSON) & fungsi Node-RED (*anti-replay*, *debounce*)   | `firmware/sketch.ino`, `dashboard/flows.json` |
+| 20–21 Des 2026    | Gemini    | Pembuatan skrip pengujian keamanan otomatis,
