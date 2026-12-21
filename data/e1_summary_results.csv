@@ -1,0 +1,5 @@
+Varian Kontroler,Filter MA (N=5),Total Switching (2 Jam),Switching / Jam,Reduksi vs V1 (%),Std Dev Sinyal (%),Std Dev Residual Noise (%)
+V1: Ambang Tunggal (60%),Tidak,305,152.5,0.0,10.897,4.042
+V2: Ambang Tunggal + Filter,Ya,63,31.5,79.34,10.275,1.796
+V3: Hysteresis (50%-70%),Tidak,35,17.5,88.52,10.897,4.042
+V4: Hysteresis + Filter,Ya,5,2.5,98.36,10.275,1.796
