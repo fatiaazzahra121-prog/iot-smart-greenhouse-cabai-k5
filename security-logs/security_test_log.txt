@@ -1,0 +1,13 @@
+[2026-12-21 22:53:07] === UJI 1: AUTENTIKASI DITOLAK (PASSWORD SALAH) ===
+[2026-12-21 22:53:10] [TEST 1] Koneksi ditolak / timeout oleh broker.
+[2026-12-21 22:53:10] 
+=== UJI 2: OTORISASI ACL DITOLAK (node_cabai PUBLISH KE /cmd) ===
+[2026-12-21 22:53:10] [TEST 2] Login node_cabai: Success
+[2026-12-21 22:53:12] [TEST 2] Mencoba publish QoS 1 ke 'nursery/cabai/node1/cmd'...
+[2026-12-21 22:53:12] [TEST 2] PUBACK Broker untuk publish ke /cmd: Not authorized
+[2026-12-21 22:53:15] [TEST 2] Disconnect event: Normal disconnection
+[2026-12-21 22:53:15] 
+=== UJI 4: ANTI-REPLAY (INJEKSI ULANG seq=1 LAMA) ===
+[2026-12-21 22:53:17] [TEST 4] Login node_cabai: Success
+[2026-12-21 22:53:18] [TEST 4] Mengirim paket replay (seq=1) ke nursery/cabai/node1/telemetry...
+[2026-12-21 22:53:21] [TEST 4] Selesai! Cek Dashboard & Debug Node-RED -> harus muncul '[REPLAY DITOLAK] seq=1 <= last_seq=...'

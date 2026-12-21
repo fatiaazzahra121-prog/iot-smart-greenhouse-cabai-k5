@@ -1,0 +1,5 @@
+condition,label,qos,trials,received,lost,loss_pct,median_ms,p95_ms,mean_ms
+normal_qos0,Normal (QoS 0),0,30,30,0,0.0,855.61,2134.32,972.29
+normal_qos1,Normal (QoS 1),1,30,29,1,3.33,933.54,1699.66,998.85
+impair_qos0,Gangguan (QoS 0),0,30,30,0,0.0,1083.49,2658.51,1342.37
+impair_qos1,Gangguan (QoS 1),1,30,25,5,16.67,1235.16,2971.5,1532.05
