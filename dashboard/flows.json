@@ -1,0 +1,57 @@
+[
+    {
+        "id": "ui_btn_reset_seq",
+        "type": "ui_button",
+        "z": "flow_cabai_k5",
+        "name": "Reset Seq",
+        "group": "ui_grp_security",
+        "order": 4,
+        "width": 6,
+        "height": 1,
+        "passthru": false,
+        "label": "Reset Anti-Replay (seq)",
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "#455a64",
+        "className": "",
+        "icon": "",
+        "payload": "reset",
+        "payloadType": "str",
+        "topic": "",
+        "topicType": "str",
+        "x": 120,
+        "y": 740,
+        "wires": [
+            [
+                "fn_reset_seq"
+            ]
+        ]
+    },
+    {
+        "id": "ui_grp_security",
+        "type": "ui_group",
+        "name": "Alert & Keamanan (Anti-Replay)",
+        "tab": "ui_tab_k5",
+        "order": 4,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_tab_k5",
+        "type": "ui_tab",
+        "name": "Smart Greenhouse Cabai Rawit",
+        "icon": "dashboard",
+        "order": 1,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "3548af5571f9b4e0",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6"
+        }
+    }
+]
