@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "author": "Kelompok 5 IoT",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 67.2, "left": 91.24, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht1",
+      "top": -130,
+      "left": 430,
+      "attrs": { "temperature": "28", "humidity": "65" }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -1.3,
+      "left": 479.8,
+      "rotate": 90,
+      "attrs": { "value": "60" }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "sw1",
+      "top": 119.6,
+      "left": -44.9,
+      "rotate": 270,
+      "attrs": { "value": "1" }
+    },
+    { "type": "wokwi-relay-module", "id": "relay1", "top": 300, "left": 430, "attrs": {} },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 368.75,
+      "left": 662.4,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": 300,
+      "left": 800,
+      "attrs": { "color": "blue", "label": "POMPA" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3V3", "dht1:VCC", "red", [ "v-38.4", "h368.35" ] ],
+    [ "esp:GND.2", "dht1:GND", "black", [] ],
+    [ "dht1:SDA", "esp:15", "green", [ "h-204.9", "v255.1" ] ],
+    [ "esp:3V3", "pot1:VCC", "red", [ "h-36.21", "v-70", "h438.56" ] ],
+    [ "esp:GND.2", "pot1:GND", "black", [] ],
+    [ "pot1:SIG", "esp:34", "gold", [ "h-103.3", "v106.3", "h-259.2", "v-9.6" ] ],
+    [ "esp:GND.2", "sw1:1", "black", [ "h28.8", "v-48", "h-211.2", "v98.6" ] ],
+    [ "sw1:2", "esp:27", "cyan", [ "h70", "v54.9" ] ],
+    [ "esp:5V", "relay1:VCC", "red", [] ],
+    [ "esp:GND.2", "relay1:GND", "black", [ "h38.4", "v-19.2", "h172.8", "v252.2" ] ],
+    [ "relay1:IN", "esp:26", "purple", [ "h-401.2", "v-156", "h67.05" ] ],
+    [ "esp:5V", "relay1:COM", "orange", [] ],
+    [ "relay1:NO", "r1:1", "orange", [] ],
+    [ "r1:2", "led1:A", "orange", [] ],
+    [ "led1:C", "esp:GND.2", "black", [ "v70.8", "h-594.2", "v-316.8" ] ]
+  ],
+  "dependencies": {}
+}
