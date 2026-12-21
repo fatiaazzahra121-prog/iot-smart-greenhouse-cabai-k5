@@ -1,5 +1,500 @@
 [
     {
+        "id": "flow_cabai_k5",
+        "type": "tab",
+        "label": "Smart Greenhouse K5",
+        "disabled": false,
+        "info": "Dashboard Monitoring, Kontrol, Alert Debounce & Anti-Replay Kelompok 5"
+    },
+    {
+        "id": "mqtt_in_tel",
+        "type": "mqtt in",
+        "z": "flow_cabai_k5",
+        "name": "Telemetry",
+        "topic": "nursery/cabai/node1/telemetry",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker_emqx_k5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 140,
+        "wires": [
+            [
+                "fn_antireplay"
+            ]
+        ]
+    },
+    {
+        "id": "fn_antireplay",
+        "type": "function",
+        "z": "flow_cabai_k5",
+        "name": "Cek Anti-Replay (seq)",
+        "func": "const d = msg.payload;\nif (!d || typeof d.seq !== 'number') {\n    return [null, { payload: 'INVALID PAYLOAD (tanpa seq)' }];\n}\nconst lastSeq = flow.get('last_seq') || 0;\nif (d.seq <= lastSeq) {\n    const warn = `[REPLAY DITOLAK] seq=${d.seq} <= last_seq=${lastSeq}`;\n    node.status({ fill: 'red', shape: 'ring', text: warn });\n    return [null, { payload: warn }];\n}\nflow.set('last_seq', d.seq);\nnode.status({ fill: 'green', shape: 'dot', text: `OK seq=${d.seq}` });\nreturn [msg, { payload: `OK (seq=${d.seq})` }];",
+        "outputs": 2,
+        "noerr": 0,
+        "x": 320,
+        "y": 140,
+        "wires": [
+            [
+                "fn_split_tel",
+                "fn_debounce"
+            ],
+            [
+                "ui_txt_replay",
+                "dbg_replay"
+            ]
+        ]
+    },
+    {
+        "id": "fn_split_tel",
+        "type": "function",
+        "z": "flow_cabai_k5",
+        "name": "Split Data Sensor",
+        "func": "const d = msg.payload;\nconst mSoil = { payload: Number(d.soil_filt ?? 0) };\nconst mTemp = { payload: Number(d.temp ?? 0) };\nconst mHum  = { payload: Number(d.hum ?? 0) };\nconst mPump = { payload: d.pump ? 'ON (Menyiram)' : 'OFF' };\nconst mSafe = { payload: d.failsafe ? 'TRIP (Failsafe Aktif!)' : 'OK (Normal)' };\nconst mChart = [\n    { topic: 'Noisy (Raw)', payload: Number(d.soil_noisy ?? 0) },\n    { topic: 'Filtered (MA N=5)', payload: Number(d.soil_filt ?? 0) }\n];\nreturn [mSoil, mTemp, mHum, mPump, mSafe, mChart];",
+        "outputs": 6,
+        "noerr": 0,
+        "x": 570,
+        "y": 120,
+        "wires": [
+            [
+                "ui_gauge_soil"
+            ],
+            [
+                "ui_gauge_temp"
+            ],
+            [
+                "ui_gauge_hum"
+            ],
+            [
+                "ui_txt_pump"
+            ],
+            [
+                "ui_txt_safe"
+            ],
+            [
+                "ui_chart_soil"
+            ]
+        ]
+    },
+    {
+        "id": "fn_debounce",
+        "type": "function",
+        "z": "flow_cabai_k5",
+        "name": "Alert Debounce (3x)",
+        "func": "const d = msg.payload;\nlet count = flow.get('alert_count') || 0;\nconst isDry = Number(d.soil_filt) < 45.0;\nconst isTrip = Boolean(d.failsafe);\n\nif (isDry || isTrip) {\n    count++;\n    flow.set('alert_count', count);\n    if (count >= 3) {\n        const reason = isTrip ? 'FAILSAFE POMPA TRIP (>30s)' : `MEDIA SANGAT KERING (${d.soil_filt}%)`;\n        return [{ payload: `ALERT: ${reason}` }, { payload: reason, topic: 'PERINGATAN GREENHOUSE' }];\n    }\n    return [{ payload: `Memantau kondisi (${count}/3)...` }, null];\n} else {\n    flow.set('alert_count', 0);\n    return [{ payload: 'NORMAL (Tidak ada alert)' }, null];\n}",
+        "outputs": 2,
+        "noerr": 0,
+        "x": 570,
+        "y": 240,
+        "wires": [
+            [
+                "ui_txt_alert"
+            ],
+            [
+                "ui_toast_alert"
+            ]
+        ]
+    },
+    {
+        "id": "ui_gauge_soil",
+        "type": "ui_gauge",
+        "z": "flow_cabai_k5",
+        "name": "Gauge Kelembapan Media",
+        "group": "ui_grp_monitor",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Kelembapan Media (Filtered)",
+        "label": "%",
+        "format": "{{value | number:1}}",
+        "min": 0,
+        "max": 100,
+        "colors": [
+            "#ca3838",
+            "#e6e600",
+            "#00b500"
+        ],
+        "seg1": 50,
+        "seg2": 70,
+        "x": 830,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "ui_gauge_temp",
+        "type": "ui_gauge",
+        "z": "flow_cabai_k5",
+        "name": "Gauge Suhu",
+        "group": "ui_grp_monitor",
+        "order": 2,
+        "width": 3,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Suhu Udara",
+        "label": "°C",
+        "format": "{{value | number:1}}",
+        "min": 0,
+        "max": 50,
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": 28,
+        "seg2": 35,
+        "x": 790,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "ui_gauge_hum",
+        "type": "ui_gauge",
+        "z": "flow_cabai_k5",
+        "name": "Gauge RH Udara",
+        "group": "ui_grp_monitor",
+        "order": 3,
+        "width": 3,
+        "height": 3,
+        "gtype": "gage",
+        "title": "Kelembapan Udara",
+        "label": "%RH",
+        "format": "{{value | number:1}}",
+        "min": 0,
+        "max": 100,
+        "colors": [
+            "#ca3838",
+            "#00b500",
+            "#0080ff"
+        ],
+        "seg1": 45,
+        "seg2": 80,
+        "x": 810,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "ui_txt_pump",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_control",
+        "order": 1,
+        "width": 3,
+        "height": 1,
+        "name": "Status Pompa",
+        "label": "Pompa:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 800,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "ui_txt_safe",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_control",
+        "order": 2,
+        "width": 3,
+        "height": 1,
+        "name": "Status Failsafe",
+        "label": "Failsafe:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 800,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "ui_chart_soil",
+        "type": "ui_chart",
+        "z": "flow_cabai_k5",
+        "name": "Chart Kelembapan",
+        "group": "ui_grp_chart",
+        "order": 1,
+        "width": 6,
+        "height": 5,
+        "label": "Sinyal Sensor Mentah vs Moving Average (N=5)",
+        "chartType": "line",
+        "legend": "true",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "Menunggu data dari Wokwi...",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "100",
+        "removeOlder": "10",
+        "removeOlderPoints": "120",
+        "removeOlderUnit": "60",
+        "cutout": 0,
+        "useOneColor": false,
+        "colors": [
+            "#90caf9",
+            "#1565c0"
+        ],
+        "outputs": 1,
+        "x": 810,
+        "y": 240,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "ui_txt_alert",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_security",
+        "order": 1,
+        "width": 6,
+        "height": 1,
+        "name": "Status Alert",
+        "label": "Status Alert:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 800,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "ui_toast_alert",
+        "type": "ui_toast",
+        "z": "flow_cabai_k5",
+        "position": "top right",
+        "displayTime": "5",
+        "highlight": "red",
+        "sendall": true,
+        "outputs": 0,
+        "ok": "OK",
+        "cancel": "",
+        "raw": false,
+        "name": "Popup Alert",
+        "x": 800,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "ui_txt_replay",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_security",
+        "order": 2,
+        "width": 6,
+        "height": 1,
+        "name": "Log Anti-Replay",
+        "label": "Anti-Replay:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 570,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "dbg_replay",
+        "type": "debug",
+        "z": "flow_cabai_k5",
+        "name": "Debug Anti-Replay",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "complete": "payload",
+        "x": 580,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "mqtt_in_status",
+        "type": "mqtt in",
+        "z": "flow_cabai_k5",
+        "name": "Status LWT",
+        "topic": "nursery/cabai/node1/status",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "broker_emqx_k5",
+        "inputs": 0,
+        "x": 120,
+        "y": 400,
+        "wires": [
+            [
+                "ui_txt_status"
+            ]
+        ]
+    },
+    {
+        "id": "ui_txt_status",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_control",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "name": "Status Node (LWT)",
+        "label": "Status Koneksi Node (LWT):",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 360,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "mqtt_in_ack",
+        "type": "mqtt in",
+        "z": "flow_cabai_k5",
+        "name": "Command ACK",
+        "topic": "nursery/cabai/node1/ack",
+        "qos": "1",
+        "datatype": "utf8",
+        "broker": "broker_emqx_k5",
+        "inputs": 0,
+        "x": 130,
+        "y": 460,
+        "wires": [
+            [
+                "ui_txt_ack",
+                "dbg_ack"
+            ]
+        ]
+    },
+    {
+        "id": "ui_txt_ack",
+        "type": "ui_text",
+        "z": "flow_cabai_k5",
+        "group": "ui_grp_security",
+        "order": 3,
+        "width": 6,
+        "height": 1,
+        "name": "Log ACK",
+        "label": "ACK Terakhir:",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "x": 350,
+        "y": 460,
+        "wires": []
+    },
+    {
+        "id": "dbg_ack",
+        "type": "debug",
+        "z": "flow_cabai_k5",
+        "name": "Debug ACK",
+        "active": true,
+        "tosidebar": true,
+        "complete": "payload",
+        "x": 360,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "ui_btn_on",
+        "type": "ui_button",
+        "z": "flow_cabai_k5",
+        "name": "Pompa ON",
+        "group": "ui_grp_control",
+        "order": 4,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Pompa MANUAL ON",
+        "color": "",
+        "bgcolor": "#2e7d32",
+        "payload": "{\"cmd\":\"PUMP_ON\"}",
+        "payloadType": "str",
+        "topic": "nursery/cabai/node1/cmd",
+        "x": 120,
+        "y": 560,
+        "wires": [
+            [
+                "mqtt_out_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "ui_btn_off",
+        "type": "ui_button",
+        "z": "flow_cabai_k5",
+        "name": "Pompa OFF",
+        "group": "ui_grp_control",
+        "order": 5,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Pompa MANUAL OFF",
+        "color": "",
+        "bgcolor": "#c62828",
+        "payload": "{\"cmd\":\"PUMP_OFF\"}",
+        "payloadType": "str",
+        "topic": "nursery/cabai/node1/cmd",
+        "x": 120,
+        "y": 600,
+        "wires": [
+            [
+                "mqtt_out_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "ui_btn_auto",
+        "type": "ui_button",
+        "z": "flow_cabai_k5",
+        "name": "Mode AUTO",
+        "group": "ui_grp_control",
+        "order": 6,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Mode AUTO",
+        "color": "",
+        "bgcolor": "#1565c0",
+        "payload": "{\"cmd\":\"MODE_AUTO\"}",
+        "payloadType": "str",
+        "topic": "nursery/cabai/node1/cmd",
+        "x": 120,
+        "y": 640,
+        "wires": [
+            [
+                "mqtt_out_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "ui_btn_reset_fs",
+        "type": "ui_button",
+        "z": "flow_cabai_k5",
+        "name": "Reset Failsafe",
+        "group": "ui_grp_control",
+        "order": 7,
+        "width": 3,
+        "height": 1,
+        "passthru": false,
+        "label": "Reset Failsafe",
+        "color": "",
+        "bgcolor": "#ef6c00",
+        "payload": "{\"cmd\":\"RESET_FAILSAFE\"}",
+        "payloadType": "str",
+        "topic": "nursery/cabai/node1/cmd",
+        "x": 130,
+        "y": 680,
+        "wires": [
+            [
+                "mqtt_out_cmd"
+            ]
+        ]
+    },
+    {
+        "id": "mqtt_out_cmd",
+        "type": "mqtt out",
+        "z": "flow_cabai_k5",
+        "name": "Publish Command",
+        "topic": "nursery/cabai/node1/cmd",
+        "qos": "1",
+        "retain": "false",
+        "broker": "broker_emqx_k5",
+        "x": 380,
+        "y": 620,
+        "wires": []
+    },
+    {
         "id": "ui_btn_reset_seq",
         "type": "ui_button",
         "z": "flow_cabai_k5",
@@ -28,6 +523,65 @@
         ]
     },
     {
+        "id": "fn_reset_seq",
+        "type": "function",
+        "z": "flow_cabai_k5",
+        "name": "Reset last_seq",
+        "func": "flow.set('last_seq', 0);\nreturn { payload: 'Counter seq di-reset ke 0' };",
+        "outputs": 1,
+        "noerr": 0,
+        "x": 350,
+        "y": 740,
+        "wires": [
+            [
+                "ui_txt_replay"
+            ]
+        ]
+    },
+    {
+        "id": "broker_emqx_k5",
+        "type": "mqtt-broker",
+        "name": "EMQX Cloud TLS",
+        "broker": "ISI_HOSTNAME_EMQX_DISINI.emqxsl.com",
+        "port": "8883",
+        "tls": "tls_emqx_k5",
+        "clientid": "nodered_dashboard_k5",
+        "usetls": true,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "ui_grp_monitor",
+        "type": "ui_group",
+        "name": "Monitoring Sensor",
+        "tab": "ui_tab_k5",
+        "order": 1,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_grp_control",
+        "type": "ui_group",
+        "name": "Kontrol Pompa & Status",
+        "tab": "ui_tab_k5",
+        "order": 3,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
+        "id": "ui_grp_chart",
+        "type": "ui_group",
+        "name": "Grafik Kelembapan (Raw vs Filter)",
+        "tab": "ui_tab_k5",
+        "order": 2,
+        "disp": true,
+        "width": "6",
+        "collapse": false
+    },
+    {
         "id": "ui_grp_security",
         "type": "ui_group",
         "name": "Alert & Keamanan (Anti-Replay)",
@@ -36,6 +590,20 @@
         "disp": true,
         "width": "6",
         "collapse": false
+    },
+    {
+        "id": "tls_emqx_k5",
+        "type": "tls-config",
+        "name": "EMQX TLS",
+        "cert": "",
+        "key": "",
+        "ca": "",
+        "certname": "",
+        "keyname": "",
+        "caname": "",
+        "servername": "",
+        "verifyservercert": true,
+        "alpnprotocol": ""
     },
     {
         "id": "ui_tab_k5",
@@ -47,7 +615,7 @@
         "hidden": false
     },
     {
-        "id": "3548af5571f9b4e0",
+        "id": "2e73e232409773f5",
         "type": "global-config",
         "env": [],
         "modules": {
